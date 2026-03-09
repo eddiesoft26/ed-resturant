@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  /* Fresh & Appetizing Palette (Inspired by your 2nd image) */
+  --color-restaurant-primary: #76A305;   /* The fresh green from the 'Burgers' button */
+  --color-restaurant-secondary: #FFB344; /* The warm orange from 'Snacks' */
+  --color-restaurant-bg: #FFFFFF;        /* Pure white background for a clean look */
+  --color-restaurant-surface: #F8F9FA;   /* Light gray for card backgrounds/sections */
+  --color-restaurant-text: #2D3436;      /* Deep charcoal for readable text */
+  
+  --font-serif: "Playfair Display", serif;
+}
+
+:root {
+  background-color: var(--color-restaurant-bg);
+  color: var(--color-restaurant-text);
+  scroll-behavior: smooth;
+}
+
+/* Updated utility for a fresh gradient if needed */
+.text-fresh-gradient {
+  background: linear-gradient(to right, #76A305, #A2D149);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
