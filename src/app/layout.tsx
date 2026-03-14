@@ -16,6 +16,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
+      <head>
+        <script src="https://js.paystack.co/v1/inline.js" async></script>
+      </head>
       <body className="antialiased bg-restaurant-bg text-restaurant-text">
         <Navbar />
         {children}

@@ -26,74 +26,98 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   const [whatsappNumber, setWhatsappNumber] = useState("");
 
   // 1. Define sendToKitchen first so it's available
-  const sendToKitchen = (ref: string) => {
-    const itemsList: string = items
-      .map((item) => {
-        const extras =
-          item.extras.length > 0
-            ? ` (Extras: ${item.extras.map((e) => e.name).join(", ")})`
-            : "";
-        return `• ${item.quantity}x ${item.name}${extras}`;
-      })
-      .join("%0A");
+  // const sendToKitchen = (ref: string) => {
+  //   const itemsList: string = items
+  //     .map((item) => {
+  //       const extras =
+  //         item.extras.length > 0
+  //           ? ` (Extras: ${item.extras.map((e) => e.name).join(", ")})`
+  //           : "";
+  //       return `• ${item.quantity}x ${item.name}${extras}`;
+  //     })
+  //     .join("%0A");
 
-    const message =
-      `*PAID PRE-ORDER*%0A` +
-      `*Ref:* ${ref}%0A%0A` +
-      `*Scheduled Arrival:* ${pickupTime}%0A` +
-      `*Status:* 5-min Alert Requested%0A%0A` +
-      `*Items:*%0A${itemsList}%0A%0A` +
-      `*Total:* ₦${getTotal().toLocaleString()}%0A%0A` +
-      `_Payment verified. Please begin preparation._`;
+  //   const message =
+  //     `*PAID PRE-ORDER*%0A` +
+  //     `*Ref:* ${ref}%0A%0A` +
+  //     `*Scheduled Arrival:* ${pickupTime}%0A` +
+  //     `*Status:* 5-min Alert Requested%0A%0A` +
+  //     `*Items:*%0A${itemsList}%0A%0A` +
+  //     `*Total:* ₦${getTotal().toLocaleString()}%0A%0A` +
+  //     `_Payment verified. Please begin preparation._`;
 
-    const restaurantNumber = "234XXXXXXXXXX";
-    window.open(`https://wa.me/${restaurantNumber}?text=${message}`, "_blank");
+  //   const restaurantNumber = "2347016650414";
+  //   window.open(`https://wa.me/${restaurantNumber}?text=${message}`, "_blank");
 
-    setShowSuccess(true);
-  };
+  //   setShowSuccess(true);
+  // };
 
-  //2. Save order to DB before triggeing whatsapp message and success update.
   const saveOrderToDb = async (paymentRef: string) => {
-    const { data, error } = await supabase
-      .from("orders")
-      .insert([
-        {
-          customer_name: customerName,
-          whatsapp_number: whatsappNumber,
-          items: items,
-          total_price: getTotal(),
-          payment_reference: paymentRef,
-          pickup_time: pickupTime,
-          status: "paid",
-        },
-      ]);
+    const formattedNumber = whatsappNumber.startsWith("0")
+      ? `234${whatsappNumber.slice(1)}`
+      : whatsappNumber;
+    const { error } = await supabase.from("orders").insert([
+      {
+        customer_name: customerName,
+        whatsapp_number: formattedNumber,
+        items: items,
+        total_price: getTotal(),
+        payment_reference: paymentRef,
+        pickup_time: pickupTime,
+        status: "pending",
+      },
+    ]);
 
     if (error) {
       console.error("DB Error:", error.message);
-      alert(
-        "Order saved locally, but failed to sync with the kitchen database.",
-      );
       return;
     }
-
-    // Only after successful DB save do we trigger WhatsApp and Success UI
-    sendToKitchen(paymentRef);
   };
 
   // 3. Define the main payment handler
+  // Inside your CartDrawer component...
+
   const handlePayment = () => {
     if (items.length === 0 || !pickupTime) return;
     if (!customerName || !whatsappNumber) {
-      return alert(
-        "Please provide a whatsapp number to be notified of your order",
-      );
+      return alert("Please provide a name and WhatsApp number.");
     }
-    // Simulate Paystack Success for now
-    const mockReference =
-      "REF-" + Math.random().toString(36).toUpperCase().substring(7);
+    const orderRef = `ED-${Math.random().toString(36).toUpperCase().substring(7)}`;
+    saveOrderToDb(orderRef);
 
-   // Trigger the DB save
-  saveOrderToDb(mockReference);
+    const paystack = (window as any).PaystackPop;
+    if (!paystack) {
+      return alert("Paystack is still loading. Please wait a moment.");
+    }
+
+    const amount = getTotal();
+    // Unique reference for every click
+
+    const handler = paystack.setup({
+      key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
+      email: `${whatsappNumber}@ed-restaurant.com`,
+      amount: amount * 100,
+      ref: orderRef,
+      channels: ["bank_transfer", "mobile_money", "bank", "card"],
+      // USE A STANDARD ANONYMOUS FUNCTION FOR THE CALLBACK
+      callback: function (response: any) {
+        setShowSuccess(true);
+      },
+      onClose: function () {
+        console.log("Payment window closed");
+      },
+      metadata: {
+        custom_fields: [
+          {
+            display_name: "Customer Name",
+            variable_name: "customer_name",
+            value: customerName,
+          },
+        ],
+      },
+    });
+
+    handler.openIframe();
   };
 
   return (
@@ -226,10 +250,10 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                     <CheckCircle2 size={40} />
                   </div>
                   <h2 className="text-2xl font-bold text-restaurant-text mb-2">
-                    Order Confirmed!
+                    Processing Order!
                   </h2>
                   <p className="text-gray-500 text-sm mb-8">
-                    Payment successful. Your meal is scheduled for{" "}
+                    Payment comfirmation on going. Your meal is scheduled for{" "}
                     <span className="font-bold text-restaurant-primary">
                       {pickupTime}
                     </span>
