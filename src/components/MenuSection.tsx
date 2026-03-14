@@ -1,16 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MENU_ITEMS, MenuItem } from '@/lib/data';
+import { MENU_ITEMS } from '@/lib/data';
 import MenuCard from './MenuCard';
-import CustomizerModal from './CustomizerModal';
 
 const CATEGORIES = ['All', 'Soup', 'Rice', 'Yam', 'Drinks'];
 
 export default function MenuSection() {
   const [activeCategory, setActiveCategory] = useState('All');
-  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const filteredItems = activeCategory === 'All' 
     ? MENU_ITEMS 
@@ -21,7 +18,7 @@ export default function MenuSection() {
       {/* --- Section Header --- */}
       <header className="text-center mb-12">
         <h2 className="text-3xl md:text-5xl font-bold text-restaurant-text">
-          Delicious Food Menu
+          Our Curated Menu
         </h2>
         <div className="w-20 h-1.5 bg-restaurant-primary mx-auto mt-4 rounded-full" />
       </header>
@@ -55,13 +52,8 @@ export default function MenuSection() {
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.3 }}
             >
-              <MenuCard 
-                item={item} 
-                onAddClick={() => {
-                  setSelectedItem(item);
-                  setIsModalOpen(true);
-                }} 
-              />
+              {/* Note: item is passed, but onAddClick is no longer needed here */}
+              <MenuCard item={item} />
             </motion.div>
           ))}
         </AnimatePresence>
@@ -74,16 +66,9 @@ export default function MenuSection() {
           animate={{ opacity: 1 }}
           className="text-center py-32 text-gray-400 font-medium"
         >
-          Working on new recipes for this category!
+          Chef is currently preparing new recipes for this category! 🍲
         </motion.div>
       )}
-
-      {/* Customizer Modal */}
-      <CustomizerModal 
-        item={selectedItem} 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-      />
     </section>
   );
 }

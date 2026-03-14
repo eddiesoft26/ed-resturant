@@ -114,7 +114,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <Link
+          {/* <Link
             href="/orders"
             className={`flex flex-col items-center gap-1 transition-all ${getLinkStyles("/orders")}`}
           >
@@ -125,7 +125,7 @@ export default function Navbar() {
             <span className="text-[9px] font-bold uppercase tracking-tight">
               Orders
             </span>
-          </Link>
+          </Link> */}
 
           <div
             onClick={() => setIsCartOpen(true)}

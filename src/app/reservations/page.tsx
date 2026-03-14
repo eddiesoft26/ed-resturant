@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
@@ -31,8 +32,9 @@ export default function ReservationForm() {
   const handleNext = () => setStep((p) => p + 1);
   const handleBack = () => setStep((p) => p - 1);
 
-  console.log(formData)
+  console.log(formData);
 
+  //WILL UPDATE FORM HANDLIG WITH REACT-HOOK -FORM LATER.
   const submitReservation = async () => {
     setLoading(true);
     const { data, error } = await supabase.rpc("check_and_book_reservation", {
@@ -224,7 +226,7 @@ export default function ReservationForm() {
                       type="text"
                       placeholder="Your Full Name"
                       className="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none focus:border-restaurant-primary"
-                      onChange={(e) =>
+                      onBlur={(e) =>
                         setFormData({ ...formData, name: e.target.value })
                       }
                     />
@@ -266,12 +268,23 @@ export default function ReservationForm() {
                 <p className="text-gray-400 mt-2">
                   See you on {formData.date} at {formData.time}.
                 </p>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="mt-8 text-restaurant-primary font-bold underline"
-                >
-                  Make another booking
-                </button>
+                <div className="mt-6 flex items-center justify-center gap-2 text-sm">
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="text-restaurant-primary font-bold underline hover:opacity-80"
+                  >
+                    Make another booking
+                  </button>
+
+                  <span className="text-gray-400 font-medium">or</span>
+
+                  <Link
+                    href="/menu"
+                    className="text-restaurant-primary font-semibold hover:underline hover:text-restaurant-secondary transition-colors"
+                  >
+                    order a meal
+                  </Link>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

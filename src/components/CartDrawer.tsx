@@ -2,12 +2,10 @@
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
-  Trash2,
-  Clock,
   ShoppingBasket,
   ArrowRight,
   CheckCircle2,
-} from "lucide-react"; // Added CheckCircle
+} from "lucide-react";
 import { useState } from "react";
 
 import { useCartStore } from "@/store/useCartStore";
@@ -19,43 +17,18 @@ interface CartDrawerProps {
 }
 
 export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
-  const { items, removeItem, getTotal, clearCart } = useCartStore(); // Added clearCart
+  // Destructure removeFromCart instead of removeItem to match your refactored store
+  const { items, removeFromCart, getTotal, clearCart } = useCartStore(); 
   const [pickupTime, setPickupTime] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
 
-  // 1. Define sendToKitchen first so it's available
-  // const sendToKitchen = (ref: string) => {
-  //   const itemsList: string = items
-  //     .map((item) => {
-  //       const extras =
-  //         item.extras.length > 0
-  //           ? ` (Extras: ${item.extras.map((e) => e.name).join(", ")})`
-  //           : "";
-  //       return `• ${item.quantity}x ${item.name}${extras}`;
-  //     })
-  //     .join("%0A");
-
-  //   const message =
-  //     `*PAID PRE-ORDER*%0A` +
-  //     `*Ref:* ${ref}%0A%0A` +
-  //     `*Scheduled Arrival:* ${pickupTime}%0A` +
-  //     `*Status:* 5-min Alert Requested%0A%0A` +
-  //     `*Items:*%0A${itemsList}%0A%0A` +
-  //     `*Total:* ₦${getTotal().toLocaleString()}%0A%0A` +
-  //     `_Payment verified. Please begin preparation._`;
-
-  //   const restaurantNumber = "2347016650414";
-  //   window.open(`https://wa.me/${restaurantNumber}?text=${message}`, "_blank");
-
-  //   setShowSuccess(true);
-  // };
-
   const saveOrderToDb = async (paymentRef: string) => {
     const formattedNumber = whatsappNumber.startsWith("0")
       ? `234${whatsappNumber.slice(1)}`
       : whatsappNumber;
+      
     const { error } = await supabase.from("orders").insert([
       {
         customer_name: customerName,
@@ -74,9 +47,6 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     }
   };
 
-  // 3. Define the main payment handler
-  // Inside your CartDrawer component...
-
   const handlePayment = () => {
     if (items.length === 0 || !pickupTime) return;
     if (!customerName || !whatsappNumber) {
@@ -91,7 +61,6 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     }
 
     const amount = getTotal();
-    // Unique reference for every click
 
     const handler = paystack.setup({
       key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
@@ -99,7 +68,6 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
       amount: amount * 100,
       ref: orderRef,
       channels: ["bank_transfer", "mobile_money", "bank", "card"],
-      // USE A STANDARD ANONYMOUS FUNCTION FOR THE CALLBACK
       callback: function (response: any) {
         setShowSuccess(true);
       },
@@ -124,7 +92,6 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -133,7 +100,6 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80]"
           />
 
-          {/* Drawer Content */}
           <motion.div
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
@@ -145,14 +111,9 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             <div className="p-6 border-b border-gray-100 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <ShoppingBasket className="text-restaurant-primary" size={24} />
-                <h2 className="text-lg font-bold text-restaurant-text">
-                  My Basket
-                </h2>
+                <h2 className="text-lg font-bold text-restaurant-text">My Basket</h2>
               </div>
-              <button
-                onClick={onClose}
-                className="p-2 text-restaurant-primary hover:bg-gray-100 rounded-full"
-              >
+              <button onClick={onClose} className="p-2 text-restaurant-primary hover:bg-gray-100 rounded-full">
                 <X size={20} />
               </button>
             </div>
@@ -160,30 +121,42 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
             {/* Items List */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {items.length === 0 ? (
-                <div className="text-center py-20 text-gray-400">
-                  Your basket is empty
-                </div>
+                <div className="text-center py-20 text-gray-400">Your basket is empty</div>
               ) : (
                 items.map((item) => (
-                  <div
-                    key={item.cartId}
-                    className="flex gap-4 border-b border-gray-50 pb-4"
-                  >
-                    <div className="flex-1">
-                      <div className="flex justify-between">
+                  <div key={item.cartId} className="flex flex-col gap-2 border-b border-gray-50 pb-4">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
                         <h4 className="font-bold text-sm text-restaurant-text">
                           {item.quantity}x {item.name}
                         </h4>
-                        <span className="font-bold text-sm">
-                          ₦{(item.price * item.quantity).toLocaleString()}
+                        
+                        {/* --- LISTING SELECTED EXTRAS --- */}
+                        {item.selectedExtras && item.selectedExtras.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {item.selectedExtras.map((extra, idx) => (
+                              <span key={idx} className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-md font-medium">
+                                + {extra.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <button
+                          onClick={() => removeFromCart(item.cartId)} // Fixed: uses removeFromCart and cartId
+                          className="text-[10px] text-red-500 font-bold mt-2 hover:underline"
+                        >
+                          Remove Item
+                        </button>
+                      </div>
+                      
+                      <div className="text-right">
+                        <span className="font-bold text-sm block">
+                          ₦{(
+                            (item.price + item.selectedExtras.reduce((acc, e) => acc + e.price, 0)) * item.quantity
+                          ).toLocaleString()}
                         </span>
                       </div>
-                      <button
-                        onClick={() => removeItem(item.cartId)}
-                        className="text-[10px] text-red-500 font-bold mt-2"
-                      >
-                        Remove
-                      </button>
                     </div>
                   </div>
                 ))
@@ -192,27 +165,23 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
             {/* Footer */}
             <div className="p-6 bg-gray-50 border-t border-gray-100">
-              <div className="mb-6">
-                <div className="space-y-4 mb-6">
-                  <input
-                    type="text"
-                    placeholder="Your Name"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full p-4 bg-white rounded-xl border-2 border-gray-100 outline-none focus:border-restaurant-primary"
-                  />
-                  <input
-                    type="tel"
-                    placeholder="WhatsApp Number (e.g., 0913...)"
-                    value={whatsappNumber}
-                    onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full p-4 bg-white rounded-xl border-2 border-gray-100 outline-none focus:border-restaurant-primary"
-                  />
-                </div>
-                <label className="block text-[10px] font-black text-restaurant-primary uppercase mb-3">
-                  Arrival Time
-                </label>
-                <div className="relative">
+              <div className="space-y-4 mb-6">
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="w-full p-4 bg-white rounded-xl border-2 border-gray-100 outline-none focus:border-restaurant-primary"
+                />
+                <input
+                  type="tel"
+                  placeholder="WhatsApp Number (e.g., 0913...)"
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  className="w-full p-4 bg-white rounded-xl border-2 border-gray-100 outline-none focus:border-restaurant-primary"
+                />
+                <div>
+                  <label className="block text-[10px] font-black text-restaurant-primary uppercase mb-2 ml-1">Arrival Time</label>
                   <input
                     type="time"
                     value={pickupTime}
@@ -222,15 +191,15 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                 </div>
               </div>
 
-              <div className="flex justify-between items-center mb-6">
-                <span className="text-gray-500 text-sm">Total</span>
+              <div className="flex justify-between items-center mb-6 px-1">
+                <span className="text-gray-500 text-sm">Grand Total</span>
                 <span className="text-xl font-black text-restaurant-text">
                   ₦{getTotal().toLocaleString()}
                 </span>
               </div>
 
               <button
-                onClick={handlePayment} // Fixed from handleCheckout
+                onClick={handlePayment}
                 disabled={items.length === 0 || !pickupTime}
                 className="w-full bg-restaurant-primary disabled:bg-gray-300 text-white py-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
               >
@@ -238,7 +207,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
               </button>
             </div>
 
-            {/* Success Overlay - High-End Style */}
+            {/* Success Overlay */}
             <AnimatePresence>
               {showSuccess && (
                 <motion.div
@@ -249,15 +218,10 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   <div className="w-20 h-20 bg-restaurant-primary/10 rounded-full flex items-center justify-center mb-6 text-restaurant-primary">
                     <CheckCircle2 size={40} />
                   </div>
-                  <h2 className="text-2xl font-bold text-restaurant-text mb-2">
-                    Processing Order!
-                  </h2>
-                  <p className="text-gray-500 text-sm mb-8">
-                    Payment comfirmation on going. Your meal is scheduled for{" "}
-                    <span className="font-bold text-restaurant-primary">
-                      {pickupTime}
-                    </span>
-                    . See you then!
+                  <h2 className="text-2xl font-bold text-restaurant-text mb-2">Order Confirmed!</h2>
+                  <p className="text-gray-500 text-sm mb-8 leading-relaxed">
+                    We've received your pre-order. Your meal will be ready for pickup at{" "}
+                    <span className="font-bold text-restaurant-primary">{pickupTime}</span>.
                   </p>
                   <button
                     onClick={() => {
@@ -265,7 +229,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                       setShowSuccess(false);
                       onClose();
                     }}
-                    className="bg-restaurant-primary text-white px-8 py-3 rounded-xl font-bold text-sm"
+                    className="bg-restaurant-primary text-white px-10 py-3 rounded-xl font-bold text-sm shadow-lg"
                   >
                     Done
                   </button>

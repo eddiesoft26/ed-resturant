@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const secret = process.env.PAYSTACK_SECRET_KEY!;
     const hash = crypto
       .createHmac("sha512", secret)
-      .update(JSON.stringify(body))
+      .update(body)
       .digest("hex");
 
     if (hash !== req.headers.get("x-paystack-signature")) {
